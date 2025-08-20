@@ -25,6 +25,10 @@ args = "volleyball_downloader_test"
 task = "workflow.run"
 args = "GUI Downloader"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Web UI"
+
 [[workflows.workflow]]
 name = "Volleyball Downloader"
 author = "agent"
@@ -54,3 +58,19 @@ args = "pip install yt-dlp && python volleyball_downloader_gui.py"
 
 [workflows.workflow.metadata]
 outputType = "vnc"
+
+[[workflows.workflow]]
+name = "Web UI"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "python volleyball_downloader_web.py"
+waitForPort = 5000
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[ports]]
+localPort = 5000
+externalPort = 80

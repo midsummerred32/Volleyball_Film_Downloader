@@ -1,15 +1,18 @@
 # Volleyball Film Downloader
 
-A Python command-line script that uses yt-dlp to quickly download volleyball films from baller.tv using .m3u8 streaming links. Perfect for coaches, players, and analysts who need to download game footage for review and analysis.
+A comprehensive toolkit for downloading volleyball films from baller.tv using .m3u8 streaming links. Available as a command-line tool, desktop GUI, and web application. Perfect for coaches, players, and analysts who need to download game footage for review and analysis.
 
 ## Features
 
-- **Quick Downloads**: Download single or multiple volleyball films with one command
+- **Three Interfaces**: Command-line tool, desktop GUI, and web application
+- **Multithreaded Downloads**: Download multiple videos simultaneously (1-10 threads)
+- **Individual Prefixes**: Custom naming for each video using `prefix|url` format
 - **Smart Naming**: Automatically generates meaningful filenames from timestamps
 - **Batch Processing**: Download multiple videos from a text file
 - **URL Validation**: Ensures only valid .m3u8 URLs are processed
-- **Progress Tracking**: Shows download progress and completion status
+- **Progress Tracking**: Real-time progress bars and download logs
 - **Custom Organization**: Choose output directories and add custom prefixes
+- **Docker Support**: Run as containerized web application
 - **Error Handling**: Robust error checking and helpful error messages
 
 ## Prerequisites
@@ -19,16 +22,27 @@ A Python command-line script that uses yt-dlp to quickly download volleyball fil
 
 ## Quick Start
 
-1. **Download a single video:**
+### Command Line
 ```bash
 python volleyball_downloader.py https://ballertv.b-cdn.net/1738421469.076000iOS536432/playlist.m3u8
 ```
 
-2. **The script will:**
-   - Validate your URL
-   - Create a `downloads` folder
-   - Download the video as an MP4 file
-   - Name it something like `volleyball_film_20250201_194429.mp4`
+### Desktop GUI
+```bash
+python volleyball_downloader_gui.py
+```
+
+### Web Application
+```bash
+python volleyball_downloader_web.py
+# Open http://localhost:5000 in your browser
+```
+
+### Docker (Web UI)
+```bash
+docker-compose up -d
+# Access at http://localhost:5000
+```
 
 ## Installation & Setup
 

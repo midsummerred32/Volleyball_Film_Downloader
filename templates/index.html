@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏐 Volleyball Film Downloader</title>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid #e9ecef;
+        }
+
+        .section h2 {
+            color: #495057;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #495057;
+        }
+
+        .help-text {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        textarea, input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 150px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+            align-items: end;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .progress-section {
+            grid-column: span 2;
+            margin-top: 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .status {
+            font-weight: 500;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .log-container {
+            background: #1e1e1e;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 8px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .log-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .log-container::-webkit-scrollbar-track {
+            background: #2d2d2d;
+        }
+
+        .log-container::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 4px;
+        }
+
+        .log-line {
+            margin-bottom: 4px;
+            word-wrap: break-word;
+        }
+
+        .downloads-section {
+            grid-column: span 2;
+            margin-top: 20px;
+        }
+
+        .files-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .file-card {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            transition: transform 0.2s ease;
+        }
+
+        .file-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .file-name {
+            font-weight: 500;
+            margin-bottom: 8px;
+            word-break: break-all;
+        }
+
+        .file-info {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-bottom: 10px;
+        }
+
+        .alert {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .progress-section {
+                grid-column: span 1;
+            }
+            
+            .downloads-section {
+                grid-column: span 1;
+            }
+            
+            .controls {
+                justify-content: center;
+            }
+        }
+
+        .spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #4facfe;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏐 Volleyball Film Downloader</h1>
+            <p>Download volleyball films from baller.tv with multithreaded processing</p>
+        </div>
+
+        <div class="main-content">
+            <!-- URLs Section -->
+            <div class="section">
+                <h2>📝 Video URLs</h2>
+                <div class="form-group">
+                    <label for="urls">Enter .m3u8 URLs (one per line):</label>
+                    <textarea id="urls" placeholder="https://ballertv.b-cdn.net/example/playlist.m3u8&#10;championship_finals|https://ballertv.b-cdn.net/example2/playlist.m3u8&#10;semi_finals::https://ballertv.b-cdn.net/example3/playlist.m3u8"></textarea>
+                    <div class="help-text">
+                        💡 Use "prefix|url" or "prefix::url" to add custom names to individual videos
+                    </div>
+                </div>
+                <div class="controls">
+                    <button class="btn btn-secondary" onclick="validateUrls()">Validate URLs</button>
+                    <button class="btn btn-secondary" onclick="clearUrls()">Clear</button>
+                    <button class="btn btn-secondary" onclick="loadExample()">Load Example</button>
+                </div>
+            </div>
+
+            <!-- Settings Section -->
+            <div class="section">
+                <h2>⚙️ Download Settings</h2>
+                <div class="form-group">
+                    <label for="outputDir">Output Directory:</label>
+                    <input type="text" id="outputDir" value="./downloads">
+                </div>
+                <div class="form-group">
+                    <label for="globalPrefix">Global Filename Prefix:</label>
+                    <input type="text" id="globalPrefix" placeholder="e.g., tournament_2024">
+                    <div class="help-text">Applied to URLs without individual prefixes</div>
+                </div>
+                <div class="form-group">
+                    <label for="maxThreads">Concurrent Downloads:</label>
+                    <select id="maxThreads">
+                        <option value="1">1 thread</option>
+                        <option value="2">2 threads</option>
+                        <option value="3" selected>3 threads</option>
+                        <option value="4">4 threads</option>
+                        <option value="5">5 threads</option>
+                        <option value="6">6 threads</option>
+                        <option value="8">8 threads</option>
+                        <option value="10">10 threads</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Progress Section -->
+            <div class="section progress-section">
+                <h2>📊 Download Progress</h2>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="status" id="status">Ready to download</div>
+                <div class="controls">
+                    <button class="btn btn-primary" id="startBtn" onclick="startDownload()">
+                        🚀 Start Download
+                    </button>
+                    <button class="btn btn-danger" id="stopBtn" onclick="stopDownload()" disabled>
+                        🛑 Stop Download
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearLog()">Clear Log</button>
+                    <button class="btn btn-secondary" onclick="refreshDownloads()">Refresh Files</button>
+                </div>
+                <div class="log-container" id="logContainer"></div>
+            </div>
+
+            <!-- Downloads Section -->
+            <div class="section downloads-section">
+                <h2>📁 Downloaded Files</h2>
+                <div class="files-grid" id="filesGrid">
+                    <div style="grid-column: span 4; text-align: center; color: #6c757d; padding: 20px;">
+                        No files downloaded yet
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Socket.IO
+        const socket = io();
+        let sessionId = Math.random().toString(36).substring(7);
+        let isDownloading = false;
+
+        // Check yt-dlp availability on load
+        window.onload = function() {
+            checkYtDlp();
+            refreshDownloads();
+        };
+
+        async function checkYtDlp() {
+            try {
+                const response = await fetch('/api/check_yt_dlp');
+                const data = await response.json();
+                if (data.available) {
+                    logMessage('✅ yt-dlp is available');
+                } else {
+                    logMessage('❌ yt-dlp not found. Please install: pip install yt-dlp');
+                }
+            } catch (error) {
+                logMessage('❌ Error checking yt-dlp availability');
+            }
+        }
+
+        async function validateUrls() {
+            const urls = document.getElementById('urls').value;
+            if (!urls.trim()) {
+                alert('Please enter some URLs first');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/validate_urls', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ urls: urls })
+                });
+                
+                const data = await response.json();
+                
+                logMessage(`🔍 Validating ${data.url_data.length} URLs...`);
+                
+                data.url_data.forEach(item => {
+                    const prefixText = item.prefix ? ` (prefix: ${item.prefix})` : '';
+                    if (item.valid) {
+                        logMessage(`✅ Valid: ${item.url.substring(0, 50)}...${prefixText}`);
+                    } else {
+                        logMessage(`❌ Invalid: ${item.url.substring(0, 50)}...${prefixText}`);
+                    }
+                });
+                
+                logMessage(`Validation complete: ${data.valid_count} valid, ${data.invalid_count} invalid`);
+                
+                if (data.invalid_count > 0) {
+                    alert(`Found ${data.invalid_count} invalid URLs. Check the log for details.`);
+                }
+            } catch (error) {
+                logMessage('❌ Error validating URLs');
+            }
+        }
+
+        function startDownload() {
+            const urls = document.getElementById('urls').value;
+            const outputDir = document.getElementById('outputDir').value;
+            const globalPrefix = document.getElementById('globalPrefix').value;
+            const maxThreads = document.getElementById('maxThreads').value;
+
+            if (!urls.trim()) {
+                alert('Please enter some URLs first');
+                return;
+            }
+
+            isDownloading = true;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            updateStatus('Starting downloads...');
+            updateProgress(0);
+
+            socket.emit('start_download', {
+                session_id: sessionId,
+                urls: urls,
+                output_dir: outputDir,
+                global_prefix: globalPrefix,
+                max_threads: maxThreads
+            });
+        }
+
+        function stopDownload() {
+            socket.emit('stop_download', { session_id: sessionId });
+            downloadFinished();
+        }
+
+        function downloadFinished() {
+            isDownloading = false;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            updateStatus('Ready to download');
+            updateProgress(0);
+            refreshDownloads();
+        }
+
+        function clearUrls() {
+            document.getElementById('urls').value = '';
+            logMessage('Cleared URL input');
+        }
+
+        function clearLog() {
+            document.getElementById('logContainer').innerHTML = '';
+        }
+
+        function loadExample() {
+            const exampleUrls = `# Example URLs with different prefix formats
+championship_finals|https://ballertv.b-cdn.net/1738421469.076000iOS536432/playlist.m3u8
+semi_finals::https://ballertv.b-cdn.net/1738421470.123456iOS789012/playlist.m3u8
+practice_session|https://ballertv.b-cdn.net/1738421471.987654iOS345678/playlist.m3u8`;
+            
+            document.getElementById('urls').value = exampleUrls;
+            logMessage('Loaded example URLs');
+        }
+
+        async function refreshDownloads() {
+            try {
+                const response = await fetch('/api/list_downloads');
+                const data = await response.json();
+                
+                const filesGrid = document.getElementById('filesGrid');
+                
+                if (data.files.length === 0) {
+                    filesGrid.innerHTML = `
+                        <div style="grid-column: 1/-1; text-align: center; color: #6c757d; padding: 20px;">
+                            No files downloaded yet
+                        </div>
+                    `;
+                } else {
+                    filesGrid.innerHTML = data.files.map(file => `
+                        <div class="file-card">
+                            <div class="file-name">${file.name}</div>
+                            <div class="file-info">
+                                Size: ${formatFileSize(file.size)}<br>
+                                Modified: ${new Date(file.modified).toLocaleString()}
+                            </div>
+                            <a href="${file.url}" class="btn btn-success btn-small" download>
+                                💾 Download
+                            </a>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error refreshing downloads:', error);
+            }
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function logMessage(message) {
+            const logContainer = document.getElementById('logContainer');
+            const timestamp = new Date().toLocaleTimeString();
+            const logLine = document.createElement('div');
+            logLine.className = 'log-line';
+            logLine.textContent = `[${timestamp}] ${message}`;
+            logContainer.appendChild(logLine);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function updateStatus(message) {
+            document.getElementById('status').textContent = message;
+        }
+
+        function updateProgress(percentage) {
+            document.getElementById('progressFill').style.width = percentage + '%';
+        }
+
+        // Socket.IO event handlers
+        socket.on('log_message', function(data) {
+            if (data.session_id === sessionId) {
+                logMessage(data.message);
+            }
+        });
+
+        socket.on('progress_update', function(data) {
+            if (data.session_id === sessionId) {
+                updateProgress(data.progress);
+                updateStatus(`Progress: ${data.completed}/${data.total} videos`);
+            }
+        });
+
+        socket.on('download_finished', function(data) {
+            if (data.session_id === sessionId) {
+                downloadFinished();
+            }
+        });
+
+        socket.on('download_error', function(data) {
+            if (data.session_id === sessionId) {
+                alert('Download Error: ' + data.message);
+                downloadFinished();
+            }
+        });
+    </script>
+</body>
+</html>
