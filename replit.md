@@ -10,11 +10,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Core Components
 
-**Dual Interface Architecture**: The application provides two interfaces for different user preferences:
+**Triple Interface Architecture**: The application provides three interfaces for different deployment scenarios:
 
 1. **Command-Line Tool** (`volleyball_downloader.py`): Single-file architecture with all functionality contained in one script. Prioritizes simplicity and ease of deployment.
 
 2. **GUI Application** (`volleyball_downloader_gui.py`): Tkinter-based graphical interface with multithreaded downloading capabilities. Provides user-friendly interface for non-technical users.
+
+3. **Web Application** (`volleyball_downloader_web.py`): Flask-based web interface with Socket.IO for real-time updates. Designed for containerized deployment and remote access.
 
 **Command-Line Interface**: Built using Python's `argparse` module to handle various input methods:
 - Direct URL arguments for single or multiple downloads
@@ -35,7 +37,14 @@ Preferred communication style: Simple, everyday language.
 - Format selection capabilities
 - Progress reporting
 
-**Multithreaded Processing**: The GUI application implements concurrent downloading using Python's `ThreadPoolExecutor` to enable parallel downloads of multiple videos, significantly reducing total download time compared to sequential processing.
+**Web Framework Stack**:
+- **Flask**: Lightweight web framework for HTTP routing and template rendering
+- **Flask-SocketIO**: WebSocket integration for real-time communication
+- **HTML/CSS/JavaScript**: Modern responsive web interface
+
+**Multithreaded Processing**: Both GUI and web applications implement concurrent downloading using Python's `ThreadPoolExecutor` to enable parallel downloads of multiple videos, significantly reducing total download time compared to sequential processing.
+
+**Containerization**: Docker support with optimized Alpine Linux base image, including ffmpeg and production-ready configuration for deployment flexibility.
 
 ## Design Patterns
 
@@ -57,7 +66,22 @@ Preferred communication style: Simple, everyday language.
 - `urllib.parse`: URL validation and parsing
 - `pathlib`: File system path operations
 - `datetime`: Timestamp handling for logging/naming
+- `tkinter`: GUI framework for desktop application
+- `concurrent.futures`: Multithreaded download processing
+
+**Web Dependencies**:
+- `flask`: Web application framework
+- `flask-socketio`: Real-time WebSocket communication
+- `eventlet`: Asynchronous WSGI server
 
 ## Target Platform
 
 **baller.tv**: Specifically designed to work with baller.tv's .m3u8 streaming infrastructure for volleyball content delivery.
+
+## Deployment Options
+
+**Development**: Direct Python execution for local testing and development
+**Desktop**: Standalone GUI application using tkinter
+**Web**: Flask-based web application with real-time updates
+**Container**: Docker deployment with docker-compose for production environments
+**Cloud**: Container-ready for deployment to cloud platforms (Cloud Run, ECS, Azure Container Instances)
