@@ -1,2 +1,41 @@
+modules = ["python-3.11"]
 [agent]
 expertMode = true
+
+[nix]
+channel = "stable-25_05"
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Volleyball Downloader"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "volleyball_downloader_test"
+
+[[workflows.workflow]]
+name = "Volleyball Downloader"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "pip install yt-dlp && python volleyball_downloader.py --help"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow]]
+name = "volleyball_downloader_test"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "pip install yt-dlp && python volleyball_downloader.py --help"
