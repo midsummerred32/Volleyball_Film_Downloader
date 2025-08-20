@@ -1,6 +1,6 @@
 # Overview
 
-A Python command-line application that downloads volleyball films from baller.tv using yt-dlp. The tool accepts .m3u8 streaming URLs and downloads the video content locally, with support for batch processing and custom output directories.
+A Python application suite that downloads volleyball films from baller.tv using yt-dlp. Available as both a command-line tool and a GUI application. The tools accept .m3u8 streaming URLs and download video content locally, with support for multithreaded batch processing and custom output directories.
 
 # User Preferences
 
@@ -10,7 +10,11 @@ Preferred communication style: Simple, everyday language.
 
 ## Core Components
 
-**Single-File Architecture**: The application follows a simple, monolithic design with all functionality contained in `volleyball_downloader.py`. This approach prioritizes simplicity and ease of deployment over modularity.
+**Dual Interface Architecture**: The application provides two interfaces for different user preferences:
+
+1. **Command-Line Tool** (`volleyball_downloader.py`): Single-file architecture with all functionality contained in one script. Prioritizes simplicity and ease of deployment.
+
+2. **GUI Application** (`volleyball_downloader_gui.py`): Tkinter-based graphical interface with multithreaded downloading capabilities. Provides user-friendly interface for non-technical users.
 
 **Command-Line Interface**: Built using Python's `argparse` module to handle various input methods:
 - Direct URL arguments for single or multiple downloads
@@ -30,6 +34,8 @@ Preferred communication style: Simple, everyday language.
 - Built-in error handling and retry mechanisms
 - Format selection capabilities
 - Progress reporting
+
+**Multithreaded Processing**: The GUI application implements concurrent downloading using Python's `ThreadPoolExecutor` to enable parallel downloads of multiple videos, significantly reducing total download time compared to sequential processing.
 
 ## Design Patterns
 
