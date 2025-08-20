@@ -83,6 +83,19 @@ https://ballertv.b-cdn.net/1738421471.987654iOS345678/playlist.m3u8
 python volleyball_downloader.py -f my_games.txt
 ```
 
+**Download with different prefixes for each video:**
+1. Create a text file using the prefix format:
+```
+championship_finals|https://ballertv.b-cdn.net/1738421469.076000iOS536432/playlist.m3u8
+semi_finals::https://ballertv.b-cdn.net/1738421470.123456iOS789012/playlist.m3u8
+practice_session|https://ballertv.b-cdn.net/1738421471.987654iOS345678/playlist.m3u8
+```
+
+2. Run the downloader:
+```bash
+python volleyball_downloader.py -f my_games.txt
+```
+
 ### Advanced Options
 
 **Skip URL validation (for experienced users):**
@@ -121,6 +134,7 @@ The script automatically creates meaningful filenames:
 
 For batch downloads, create a simple text file:
 
+**Basic format (no prefixes):**
 ```
 # Championship games (comments start with #)
 https://ballertv.b-cdn.net/1738421469.076000iOS536432/playlist.m3u8
@@ -132,10 +146,23 @@ https://ballertv.b-cdn.net/1738421470.123456iOS789012/playlist.m3u8
 https://ballertv.b-cdn.net/1738421471.987654iOS345678/playlist.m3u8
 ```
 
+**Advanced format (with individual prefixes):**
+```
+# Use either | or :: to separate prefix from URL
+championship_finals|https://ballertv.b-cdn.net/1738421469.076000iOS536432/playlist.m3u8
+semi_finals::https://ballertv.b-cdn.net/1738421470.123456iOS789012/playlist.m3u8
+practice_session|https://ballertv.b-cdn.net/1738421471.987654iOS345678/playlist.m3u8
+
+# Mix formats - this URL will use the global prefix (if any)
+https://ballertv.b-cdn.net/1738421472.111111iOS999999/playlist.m3u8
+```
+
 **Rules:**
 - One URL per line
 - Empty lines are ignored
 - Lines starting with `#` are treated as comments
+- Use `prefix|url` or `prefix::url` for individual prefixes
+- Individual prefixes override the global prefix setting
 - No quotes or special formatting needed
 
 ## Output

@@ -1,0 +1,16 @@
+# Example file showing different prefix formats
+
+# Championship finals with custom prefix
+championship_finals|https://ballertv.b-cdn.net/1738421469.076000iOS536432/playlist.m3u8
+
+# Semi-finals using alternative separator
+semi_finals::https://ballertv.b-cdn.net/1738421470.123456iOS789012/playlist.m3u8
+
+# Practice session with prefix
+practice_session|https://ballertv.b-cdn.net/1738421471.987654iOS345678/playlist.m3u8
+
+# Regular URL without prefix (will use global prefix if set)
+https://ballertv.b-cdn.net/1738421472.111111iOS999999/playlist.m3u8
+
+# Tournament match with descriptive prefix
+tournament_match_game3::https://ballertv.b-cdn.net/1738421473.222222iOS888888/playlist.m3u8

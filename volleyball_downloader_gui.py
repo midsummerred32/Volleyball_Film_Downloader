@@ -66,10 +66,15 @@ class VolleyballDownloaderGUI:
         url_input_frame.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         url_input_frame.columnconfigure(0, weight=1)
         
-        ttk.Label(url_input_frame, text="Enter .m3u8 URLs (one per line):").grid(row=0, column=0, sticky=tk.W)
+        url_label = ttk.Label(url_input_frame, text="Enter .m3u8 URLs (one per line):")
+        url_label.grid(row=0, column=0, sticky=tk.W)
+        
+        help_label = ttk.Label(url_input_frame, text="💡 Tip: Add custom prefixes using 'prefix|url' or 'prefix::url' format", 
+                              font=("Arial", 8), foreground="gray")
+        help_label.grid(row=1, column=0, sticky=tk.W, pady=(2, 0))
         
         self.url_text = scrolledtext.ScrolledText(url_input_frame, height=8, width=70)
-        self.url_text.grid(row=1, column=0, sticky="ew", pady=(5, 10))
+        self.url_text.grid(row=2, column=0, sticky="ew", pady=(5, 10))
         
         # URL buttons
         url_buttons_frame = ttk.Frame(urls_frame)
@@ -207,6 +212,28 @@ class VolleyballDownloaderGUI:
         except Exception:
             return False
     
+    def parse_url_line(self, line):
+        """Parse a line to extract URL and optional prefix"""
+        line = line.strip()
+        if not line or line.startswith('#'):
+            return None, None
+        
+        # Check for prefix formats: "prefix|url" or "prefix::url"
+        if '|' in line:
+            parts = line.split('|', 1)
+            if len(parts) == 2:
+                prefix = parts[0].strip()
+                url = parts[1].strip()
+                return url, prefix if prefix else None
+        elif '::' in line:
+            parts = line.split('::', 1)
+            if len(parts) == 2:
+                prefix = parts[0].strip()
+                url = parts[1].strip()
+                return url, prefix if prefix else None
+        
+        return line, None
+    
     def validate_urls(self):
         """Validate all URLs in the input area"""
         content = self.url_text.get(1.0, tk.END).strip()
@@ -214,20 +241,28 @@ class VolleyballDownloaderGUI:
             messagebox.showwarning("Warning", "No URLs to validate")
             return
         
-        lines = [line.strip() for line in content.split('\n') if line.strip() and not line.startswith('#')]
+        lines = content.split('\n')
+        url_data = []
+        
+        for line in lines:
+            url, prefix = self.parse_url_line(line)
+            if url:
+                url_data.append((url, prefix))
         
         valid_count = 0
         invalid_count = 0
         
-        self.log_message(f"Validating {len(lines)} URLs...")
+        self.log_message(f"Validating {len(url_data)} URLs...")
         
-        for url in lines:
+        for url, prefix in url_data:
             if self.validate_m3u8_url(url):
                 valid_count += 1
-                self.log_message(f"✅ Valid: {url[:50]}...")
+                prefix_text = f" (prefix: {prefix})" if prefix else ""
+                self.log_message(f"✅ Valid: {url[:50]}...{prefix_text}")
             else:
                 invalid_count += 1
-                self.log_message(f"❌ Invalid: {url[:50]}...")
+                prefix_text = f" (prefix: {prefix})" if prefix else ""
+                self.log_message(f"❌ Invalid: {url[:50]}...{prefix_text}")
         
         self.log_message(f"Validation complete: {valid_count} valid, {invalid_count} invalid")
         
@@ -304,30 +339,41 @@ class VolleyballDownloaderGUI:
     
     def download_worker(self):
         """Worker thread for downloads"""
-        # Get URLs
+        # Get URLs and prefixes
         content = self.url_text.get(1.0, tk.END).strip()
         if not content:
             self.root.after(0, lambda: messagebox.showwarning("Warning", "No URLs provided"))
             self.root.after(0, self.download_finished)
             return
         
-        urls = [line.strip() for line in content.split('\n') 
-                if line.strip() and not line.startswith('#')]
+        lines = content.split('\n')
+        url_data = []
         
-        if not urls:
+        for line in lines:
+            url, prefix = self.parse_url_line(line)
+            if url:
+                url_data.append((url, prefix))
+        
+        if not url_data:
             self.root.after(0, lambda: messagebox.showwarning("Warning", "No valid URLs found"))
             self.root.after(0, self.download_finished)
             return
         
         # Validate URLs
-        valid_urls = []
-        for url in urls:
-            if self.validate_m3u8_url(url):
-                valid_urls.append(url)
-            else:
-                self.root.after(0, lambda u=url: self.log_message(f"❌ Skipping invalid URL: {u[:50]}..."))
+        valid_url_data = []
+        global_prefix = self.filename_prefix.get() or None
         
-        if not valid_urls:
+        for url, individual_prefix in url_data:
+            if self.validate_m3u8_url(url):
+                # Use individual prefix if available, otherwise use global prefix
+                final_prefix = individual_prefix if individual_prefix else global_prefix
+                valid_url_data.append((url, final_prefix))
+            else:
+                self.root.after(0, lambda u=url, p=individual_prefix: 
+                               self.log_message(f"❌ Skipping invalid URL: {u[:50]}..." + 
+                                              (f" (prefix: {p})" if p else "")))
+        
+        if not valid_url_data:
             self.root.after(0, lambda: messagebox.showerror("Error", "No valid URLs found"))
             self.root.after(0, self.download_finished)
             return
@@ -343,7 +389,7 @@ class VolleyballDownloaderGUI:
             return
         
         # Start downloads with ThreadPoolExecutor
-        self.root.after(0, lambda: self.log_message(f"🚀 Starting download of {len(valid_urls)} videos with {self.max_threads.get()} threads"))
+        self.root.after(0, lambda: self.log_message(f"🚀 Starting download of {len(valid_url_data)} videos with {self.max_threads.get()} threads"))
         
         successful = 0
         failed = 0
@@ -351,17 +397,17 @@ class VolleyballDownloaderGUI:
         
         with ThreadPoolExecutor(max_workers=self.max_threads.get()) as executor:
             # Submit all download tasks
-            future_to_url = {
-                executor.submit(self.download_single_video, url, output_dir, self.filename_prefix.get() or None): url 
-                for url in valid_urls
+            future_to_data = {
+                executor.submit(self.download_single_video, url, output_dir, prefix): (url, prefix)
+                for url, prefix in valid_url_data
             }
             
             # Process completed downloads
-            for future in as_completed(future_to_url):
+            for future in as_completed(future_to_data):
                 if not self.is_downloading:  # Check if user stopped download
                     break
                 
-                url = future_to_url[future]
+                url, prefix = future_to_data[future]
                 try:
                     success, filename = future.result()
                     completed += 1
@@ -372,9 +418,9 @@ class VolleyballDownloaderGUI:
                         failed += 1
                     
                     # Update progress
-                    progress = (completed / len(valid_urls)) * 100
+                    progress = (completed / len(valid_url_data)) * 100
                     self.root.after(0, lambda p=progress: self.update_progress(p))
-                    self.root.after(0, lambda c=completed, t=len(valid_urls): 
+                    self.root.after(0, lambda c=completed, t=len(valid_url_data): 
                                    self.update_status(f"Progress: {c}/{t} videos"))
                     
                 except Exception as e:

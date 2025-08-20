@@ -144,18 +144,43 @@ def download_video(url, output_dir, filename_prefix=None):
 
 def read_urls_from_file(file_path):
     """
-    Read URLs from a text file
+    Read URLs from a text file, with optional prefixes
     
     Args:
         file_path (str): Path to file containing URLs
         
     Returns:
-        list: List of URLs
+        list: List of tuples (url, prefix) where prefix can be None
     """
     try:
         with open(file_path, 'r', encoding='utf-8') as f:
-            urls = [line.strip() for line in f if line.strip() and not line.startswith('#')]
-        return urls
+            url_data = []
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith('#'):
+                    continue
+                
+                # Check if line has prefix format: "prefix|url" or "prefix::url"
+                if '|' in line:
+                    parts = line.split('|', 1)
+                    if len(parts) == 2:
+                        prefix = parts[0].strip()
+                        url = parts[1].strip()
+                        url_data.append((url, prefix if prefix else None))
+                    else:
+                        url_data.append((line, None))
+                elif '::' in line:
+                    parts = line.split('::', 1)
+                    if len(parts) == 2:
+                        prefix = parts[0].strip()
+                        url = parts[1].strip()
+                        url_data.append((url, prefix if prefix else None))
+                    else:
+                        url_data.append((line, None))
+                else:
+                    url_data.append((line, None))
+            
+        return url_data
     except FileNotFoundError:
         print(f"❌ File not found: {file_path}")
         return []
@@ -199,34 +224,39 @@ Examples:
         sys.exit(1)
     print("✅ yt-dlp is available")
     
-    # Collect URLs
-    urls = []
+    # Collect URLs and prefixes
+    url_data = []
     
     if args.file:
         print(f"📖 Reading URLs from file: {args.file}")
-        urls.extend(read_urls_from_file(args.file))
+        file_data = read_urls_from_file(args.file)
+        url_data.extend(file_data)
     
     if args.urls:
-        urls.extend(args.urls)
+        # Convert command-line URLs to (url, prefix) format
+        global_prefix = args.prefix
+        for url in args.urls:
+            url_data.append((url, global_prefix))
     
-    if not urls:
+    if not url_data:
         print("❌ No URLs provided")
         print("💡 Use -h for help")
         sys.exit(1)
     
     # Validate URLs unless skipped
     if not args.no_validate:
-        print(f"🔍 Validating {len(urls)} URL(s)...")
-        valid_urls = []
-        for url in urls:
+        print(f"🔍 Validating {len(url_data)} URL(s)...")
+        valid_url_data = []
+        for url, prefix in url_data:
             if validate_m3u8_url(url):
-                valid_urls.append(url)
-                print(f"✅ Valid: {url}")
+                valid_url_data.append((url, prefix))
+                prefix_text = f" (prefix: {prefix})" if prefix else ""
+                print(f"✅ Valid: {url}{prefix_text}")
             else:
                 print(f"❌ Invalid .m3u8 URL: {url}")
-        urls = valid_urls
+        url_data = valid_url_data
         
-        if not urls:
+        if not url_data:
             print("❌ No valid URLs found")
             sys.exit(1)
     
@@ -240,15 +270,17 @@ Examples:
         sys.exit(1)
     
     # Download videos
-    print(f"\n🚀 Starting download of {len(urls)} video(s)...")
+    print(f"\n🚀 Starting download of {len(url_data)} video(s)...")
     print("=" * 60)
     
     successful = 0
     failed = 0
     
-    for i, url in enumerate(urls, 1):
-        print(f"\n[{i}/{len(urls)}] Processing video...")
-        if download_video(url, output_dir, args.prefix):
+    for i, (url, prefix) in enumerate(url_data, 1):
+        print(f"\n[{i}/{len(url_data)}] Processing video...")
+        prefix_text = f" with prefix '{prefix}'" if prefix else ""
+        print(f"🔗 URL: {url}{prefix_text}")
+        if download_video(url, output_dir, prefix):
             successful += 1
         else:
             failed += 1
